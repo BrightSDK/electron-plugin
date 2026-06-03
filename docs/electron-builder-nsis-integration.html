@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>electron-builder NSIS Integration — BrightSDK Electron Plugin</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0B0F1A;
+            --bg2: #111827;
+            --fg: #E2E8F0;
+            --fg-muted: #94A3B8;
+            --accent: #3ECF8E;
+            --accent-hover: #2BB77A;
+            --accent-glow: rgba(62, 207, 142, 0.15);
+            --border: #1E293B;
+            --card-bg: #1A2332;
+            --code-bg: #0F172A;
+            --radius: 12px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg);
+            color: var(--fg);
+            line-height: 1.7;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Top nav */
+        .topnav {
+            padding: 0.9rem 1.5rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            font-size: 0.85rem;
+            color: var(--fg-muted);
+        }
+        .topnav a { color: var(--fg-muted); text-decoration: none; }
+        .topnav a:hover { color: var(--accent); }
+        .topnav .sep { opacity: 0.4; }
+
+        /* Page header */
+        .page-header {
+            padding: 3rem 1.5rem 2rem;
+            background: linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%);
+            border-bottom: 1px solid var(--border);
+            position: relative;
+            overflow: hidden;
+        }
+        .page-header::before {
+            content: '';
+            position: absolute;
+            top: -60%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+            pointer-events: none;
+        }
+        .page-header .inner {
+            max-width: 760px;
+            margin: 0 auto;
+            position: relative;
+        }
+        .page-header h1 {
+            font-size: 2rem;
+            font-weight: 800;
+            color: #fff;
+            margin-bottom: 0.5rem;
+        }
+        .page-header .subtitle {
+            color: var(--fg-muted);
+            font-size: 1rem;
+        }
+
+        /* Layout */
+        .layout {
+            display: grid;
+            grid-template-columns: 220px 1fr;
+            max-width: 1100px;
+            margin: 0 auto;
+            gap: 0;
+        }
+
+        /* Sidebar / TOC */
+        .sidebar {
+            padding: 2rem 1.25rem;
+            border-right: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+        }
+        .sidebar .toc-title {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--fg-muted);
+            margin-bottom: 0.75rem;
+        }
+        .sidebar ul { list-style: none; margin: 0; padding: 0; }
+        .sidebar li { margin: 0; }
+        .sidebar a {
+            display: block;
+            padding: 0.3rem 0.5rem;
+            color: var(--fg-muted);
+            font-size: 0.82rem;
+            text-decoration: none;
+            border-radius: 6px;
+            transition: background 0.15s, color 0.15s;
+        }
+        .sidebar a:hover { background: var(--card-bg); color: var(--fg); }
+        .sidebar a.active { background: var(--accent-glow); color: var(--accent); }
+
+        /* Main content */
+        .main {
+            padding: 2.5rem 2rem 4rem;
+            min-width: 0;
+        }
+
+        /* Steps */
+        .step {
+            margin-bottom: 0;
+            padding: 2.5rem 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .step:last-child { border-bottom: none; }
+        .step-number {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            background: var(--accent);
+            color: #0B0F1A;
+            border-radius: 50%;
+            font-size: 0.8rem;
+            font-weight: 700;
+            margin-right: 0.6rem;
+            flex-shrink: 0;
+            vertical-align: middle;
+        }
+        .step h2 {
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 1.25rem;
+            display: flex;
+            align-items: center;
+        }
+
+        /* Typography */
+        h3 {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--accent);
+            margin: 1.5rem 0 0.5rem;
+        }
+        p { margin: 0.5rem 0 1rem; }
+        ul, ol { margin: 0.5rem 0 1rem 1.5rem; }
+        li { margin: 0.3rem 0; color: var(--fg); }
+        strong { color: #fff; }
+        a { color: var(--accent); text-decoration: none; }
+        a:hover { text-decoration: underline; }
+
+        /* Callout */
+        .callout {
+            background: rgba(62, 207, 142, 0.07);
+            border: 1px solid rgba(62, 207, 142, 0.25);
+            border-left: 3px solid var(--accent);
+            border-radius: 0 var(--radius) var(--radius) 0;
+            padding: 0.9rem 1.2rem;
+            margin: 1rem 0;
+            font-size: 0.88rem;
+        }
+        .callout.warn {
+            background: rgba(251, 191, 36, 0.07);
+            border-color: rgba(251, 191, 36, 0.4);
+            border-left-color: #FBBF24;
+        }
+        .callout strong { color: var(--accent); }
+        .callout.warn strong { color: #FBBF24; }
+
+        /* Code */
+        code {
+            background: var(--code-bg);
+            padding: 0.15em 0.45em;
+            border-radius: 5px;
+            font-size: 0.85em;
+            font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+            border: 1px solid var(--border);
+        }
+        pre {
+            background: var(--code-bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.25rem;
+            overflow-x: auto;
+            margin: 0.8rem 0;
+            position: relative;
+        }
+        pre code {
+            background: none;
+            padding: 0;
+            border: none;
+            font-size: 0.82rem;
+            line-height: 1.6;
+        }
+        .file-label {
+            font-size: 0.72rem;
+            color: var(--fg-muted);
+            font-family: 'JetBrains Mono', monospace;
+            margin-bottom: -0.3rem;
+            margin-top: 1.2rem;
+        }
+
+        /* Copy button */
+        .copy-btn {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            background: var(--border);
+            border: 1px solid #334155;
+            color: var(--fg-muted);
+            border-radius: 6px;
+            padding: 0.3rem 0.5rem;
+            font-size: 0.7rem;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.2s, background 0.2s;
+        }
+        pre:hover .copy-btn { opacity: 1; }
+        .copy-btn:hover { background: #334155; color: #fff; }
+        .copy-btn.copied { background: var(--accent); color: #0B0F1A; border-color: var(--accent); }
+
+        /* References list */
+        .refs { list-style: none; margin: 0; padding: 0; }
+        .refs li {
+            padding: 0.6rem 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.9rem;
+        }
+        .refs li:last-child { border-bottom: none; }
+
+        /* Footer */
+        footer {
+            padding: 2rem 1.5rem;
+            text-align: center;
+            color: var(--fg-muted);
+            font-size: 0.82rem;
+            border-top: 1px solid var(--border);
+        }
+        footer a { color: var(--fg-muted); }
+        footer a:hover { color: var(--accent); }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .layout { grid-template-columns: 1fr; }
+            .sidebar { display: none; }
+            .page-header h1 { font-size: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Breadcrumb -->
+<nav class="topnav">
+    <a href="index.html">electron-plugin</a>
+    <span class="sep">/</span>
+    <span>electron-builder NSIS Integration Guide</span>
+</nav>
+
+<!-- Page header -->
+<div class="page-header">
+    <div class="inner">
+        <h1>electron-builder NSIS Integration Guide</h1>
+        <p class="subtitle">Bundle the Bright Data SDK and trigger the Consent Screen during an <a href="https://www.electron.build/">electron-builder</a> NSIS installation on Windows.</p>
+    </div>
+</div>
+
+<div class="layout">
+
+    <!-- Sidebar TOC -->
+    <aside class="sidebar">
+        <div class="toc-title">On this page</div>
+        <ul>
+            <li><a href="#prerequisites">Prerequisites</a></li>
+            <li><a href="#step1">Step 1 — Bundle SDK Files</a></li>
+            <li><a href="#step2">Step 2 — Trigger Consent Screen</a></li>
+            <li><a href="#step3">Step 3 — Add EULA Text</a></li>
+            <li><a href="#step4">Step 4 — Uninstall Hook</a></li>
+            <li><a href="#example">Minimal Config Example</a></li>
+            <li><a href="#references">References</a></li>
+        </ul>
+    </aside>
+
+    <!-- Main content -->
+    <main class="main">
+
+        <!-- Prerequisites -->
+        <div class="step" id="prerequisites">
+            <h2>Prerequisites</h2>
+            <ul>
+                <li>Bright Data SDK distributables: <code>lum_sdk64.dll</code>, <code>lum_sdk32.dll</code>, <code>net_updater32.exe</code>, <code>brd_config.json</code>
+                    <br><small style="color:var(--fg-muted)">The plugin selects the correct DLL automatically based on <code>process.arch</code> at runtime.</small>
+                </li>
+                <li><a href="https://www.electron.build/">electron-builder</a> configured in your project</li>
+                <li>An App ID registered in the <a href="https://bright-sdk.com/cp/docs/sdk/windows">Bright SDK Dashboard</a></li>
+            </ul>
+        </div>
+
+        <!-- Step 1 -->
+        <div class="step" id="step1">
+            <h2><span class="step-number">1</span> Bundle the SDK Files</h2>
+            <p>Use <code>extraResources</code> in your <code>package.json</code> (or <code>electron-builder.yml</code>) to copy the required SDK files into the app's resources directory:</p>
+
+            <div class="file-label">package.json</div>
+<pre><code>"build": {
+  "extraResources": [
+    { "from": "sdk/lum_sdk64.dll",     "to": "." },
+    { "from": "sdk/lum_sdk32.dll",     "to": "." },
+    { "from": "sdk/net_updater32.exe", "to": "." },
+    { "from": "sdk/brd_config.json",   "to": "." }
+  ]
+}</code></pre>
+
+            <div class="callout warn">
+                <strong>Important:</strong> <code>extraResources</code> copies files into <code>[InstallDir]\resources\</code> — <strong>not</strong> next to the <code>.exe</code>. All four files must be co-located in that same <code>resources\</code> directory at runtime.
+            </div>
+
+            <p>In <code>main.js</code>, pass the correct path to <code>brd_sdk.init()</code> so the native addon resolves the DLLs correctly:</p>
+
+            <div class="file-label">main.js</div>
+<pre><code>const { app } = require('electron')
+const path    = require('path')
+const brd_sdk = require('electron-bright-sdk')
+
+app.whenReady().then(async () => {
+  await brd_sdk.init('YOUR_APP_ID', {
+    app_path: app.isPackaged
+      ? path.join(path.dirname(app.getPath('exe')), 'resources')  // packaged: [InstallDir]\resources\
+      : path.join(__dirname, 'sdk'),                               // dev: local sdk/ folder
+    app_name: 'Your App Name',
+  })
+})</code></pre>
+        </div>
+
+        <!-- Step 2 -->
+        <div class="step" id="step2">
+            <h2><span class="step-number">2</span> Trigger Consent Screen During NSIS Install</h2>
+            <p>Create a custom NSIS include file and reference it from your electron-builder config:</p>
+
+            <div class="file-label">electron-builder.yml</div>
+<pre><code>nsis:
+  include: "build/custom.nsh"
+  requestedExecutionLevel: admin</code></pre>
+
+            <div class="file-label">build/custom.nsh</div>
+<pre><code>!macro customInstall
+  ; Run Bright Data service installer — shows consent dialog if user hasn't seen it
+  ExecWait '"$INSTDIR\resources\net_updater32.exe" --install-ui YOUR_APP_ID' $0
+  ; Return codes: 0 = user agreed (service installed)
+  ;               1 = user declined / dormant (show_consent() can still be called from the app)
+  ;               2 = error (installation problem)
+!macroend</code></pre>
+
+            <div class="callout">
+                <strong>Exit codes:</strong> <code>0</code> = agreed (service installed) &nbsp;·&nbsp; <code>1</code> = declined or dormant — the service is not installed, but <code>show_consent()</code> can still be called later from within the app &nbsp;·&nbsp; <code>2</code> = error.
+            </div>
+
+            <h3>Alternative — show consent from within the app on first launch</h3>
+            <p>Skip the installer-time dialog and call <code>show_consent()</code> programmatically instead:</p>
+<pre><code>await brd_sdk.init('YOUR_APP_ID', {
+  app_path: app.isPackaged
+    ? path.join(path.dirname(app.getPath('exe')), 'resources')
+    : path.join(__dirname, 'sdk'),
+  skip_consent: true,
+})
+
+// Show consent on first launch (e.g. after checking your own first-run flag)
+brd_sdk.show_consent()</code></pre>
+            <p>Run <code>net_updater32.exe -h</code> to see all available <code>--dlg-*</code> flags for customising the consent dialog, or set them via <code>brd_config.json</code>.</p>
+        </div>
+
+        <!-- Step 3 -->
+        <div class="step" id="step3">
+            <h2><span class="step-number">3</span> Add EULA Text to the Installer</h2>
+            <p>Include the required Bright Data disclosure in your installer's license page. Point <code>nsis.licenseFile</code> to a plain-text file containing:</p>
+<pre><code>{App name} installs Bright Data components (no execution).
+You will be able to view the component details in full before you accept this
+offer, as well as being able to turn Bright Data on and off directly from the
+'App Settings'. Read more about Bright Data's EULA at https://bright-sdk.com.</code></pre>
+
+            <div class="file-label">electron-builder.yml</div>
+<pre><code>nsis:
+  licenseFile: "build/LICENSE_BRIGHTDATA.txt"</code></pre>
+        </div>
+
+        <!-- Step 4 -->
+        <div class="step" id="step4">
+            <h2><span class="step-number">4</span> Uninstall Hook</h2>
+            <p>Add an uninstall macro to the same <code>custom.nsh</code> file so the Bright Data service is cleanly removed when the user uninstalls your app:</p>
+
+            <div class="file-label">build/custom.nsh</div>
+<pre><code>!macro customUninstall
+  ExecWait '"$INSTDIR\resources\net_updater32.exe" --uninstall YOUR_APP_ID'
+!macroend</code></pre>
+        </div>
+
+        <!-- Minimal example -->
+        <div class="step" id="example">
+            <h2>Minimal <code>electron-builder.yml</code> Example</h2>
+<pre><code>appId: com.example.myapp
+productName: My App
+
+extraResources:
+  - from: sdk/lum_sdk64.dll
+    to: .
+  - from: sdk/lum_sdk32.dll
+    to: .
+  - from: sdk/net_updater32.exe
+    to: .
+  - from: sdk/brd_config.json
+    to: .
+
+win:
+  target: nsis
+  requestedExecutionLevel: admin  # net_updater32.exe requires elevated privileges
+
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  licenseFile: build/LICENSE_BRIGHTDATA.txt
+  include: build/custom.nsh</code></pre>
+        </div>
+
+        <!-- References -->
+        <div class="step" id="references">
+            <h2>References</h2>
+            <ul class="refs">
+                <li><a href="https://docs.bright-sdk.com/integration-guides/windows-integration-net">Windows .NET Integration Guide</a> — authoritative install/uninstall steps</li>
+                <li><a href="https://github.com/BrightSDK/electron-sample">Electron Sample App</a> — full working example with <code>main.js</code>, <code>ipc.js</code>, <code>preload.js</code></li>
+                <li><a href="https://www.electron.build/nsis">electron-builder NSIS docs</a></li>
+                <li><a href="https://bright-sdk.com/cp/docs/sdk/windows">Bright SDK Dashboard</a></li>
+            </ul>
+        </div>
+
+    </main>
+</div>
+
+<footer>
+    <p>
+        <a href="index.html">← Back to electron-plugin</a> &nbsp;·&nbsp;
+        <a href="https://bright-sdk.com">BrightSDK</a> &nbsp;·&nbsp;
+        <a href="https://brightdata.com/cp/sdk">SDK Dashboard</a>
+    </p>
+</footer>
+
+<script>
+    // Copy buttons
+    document.querySelectorAll('pre').forEach(pre => {
+        const btn = document.createElement('button');
+        btn.className = 'copy-btn';
+        btn.textContent = 'Copy';
+        btn.onclick = () => {
+            navigator.clipboard.writeText(pre.querySelector('code').innerText).then(() => {
+                btn.textContent = 'Copied!';
+                btn.classList.add('copied');
+                setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
+            });
+        };
+        pre.appendChild(btn);
+    });
+
+    // Active TOC link on scroll
+    const sections = document.querySelectorAll('[id]');
+    const links = document.querySelectorAll('.sidebar a');
+    const observer = new IntersectionObserver(entries => {
+        entries.forEach(e => {
+            if (e.isIntersecting) {
+                links.forEach(l => l.classList.remove('active'));
+                const active = document.querySelector(`.sidebar a[href="#${e.target.id}"]`);
+                if (active) active.classList.add('active');
+            }
+        });
+    }, { rootMargin: '-20% 0px -70% 0px' });
+    sections.forEach(s => observer.observe(s));
+</script>
+
+</body>
+</html>

@@ -49,6 +49,8 @@ The addon is built against the **N-API stable ABI** (`NAPI_VERSION=8`), so the s
 
 The SDK DLLs and the network updater executable are **not included** in this repository. You must download them from the [Bright Data SDK Dashboard](https://brightdata.com/cp/sdk) and place them in a folder that your app can locate at runtime.
 
+You can automate the download with [**BrightSDK Downloader**](https://brightsdk.github.io/bright-sdk-downloader-rs/) — a cross-platform CLI that fetches the correct SDK archive for your target.
+
 Required files:
 
 | File | Architecture |
@@ -60,7 +62,7 @@ Required files:
 
 Place these files in the same directory as your application's executable. The SDK will locate them automatically — see the [Usage](#usage) section for details.
 
-When building with **electron-builder**, use `extraFiles` (not `extraResources`) to copy the DLLs next to the exe:
+When building with **[electron-builder](https://www.electron.build/)**, use `extraFiles` (not `extraResources`) to copy the DLLs next to the exe ([full guide](docs/electron-builder-nsis-integration.html)):
 
 ```json
 "extraFiles": [{ "from": "brd_sdk_dist", "to": "." }]
@@ -237,8 +239,8 @@ This is a list of languages supported by the Bright Data's built-in consent scre
 
 ---
 
-## Packaging with electron-builder (NSIS)
+## Packaging with [electron-builder](https://www.electron.build/) (NSIS)
 
 For a step-by-step guide on bundling the SDK files, triggering the Consent Screen during NSIS installation, adding the required EULA disclosure, and wiring up the uninstall hook, see:
 
-**[docs/electron-builder-nsis-integration.md](docs/electron-builder-nsis-integration.md)**
+**[docs/electron-builder-nsis-integration.md](docs/electron-builder-nsis-integration.html)**

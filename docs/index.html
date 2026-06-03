@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>electron-plugin — BrightSDK Native Addon for Electron</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0B0F1A;
+            --bg2: #111827;
+            --fg: #E2E8F0;
+            --fg-muted: #94A3B8;
+            --accent: #3ECF8E;
+            --accent-hover: #2BB77A;
+            --accent-glow: rgba(62, 207, 142, 0.15);
+            --border: #1E293B;
+            --card-bg: #1A2332;
+            --code-bg: #0F172A;
+            --radius: 12px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg);
+            color: var(--fg);
+            line-height: 1.7;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Hero */
+        .hero {
+            text-align: center;
+            padding: 5rem 1.5rem 3rem;
+            background: linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%);
+            position: relative;
+            overflow: hidden;
+        }
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 800px;
+            height: 800px;
+            background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+            pointer-events: none;
+        }
+        .hero-logos {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            position: relative;
+        }
+        .hero h1 {
+            font-size: 3rem;
+            font-weight: 800;
+            color: #fff;
+            margin-bottom: 0.75rem;
+            position: relative;
+        }
+        .hero h1 .highlight { color: var(--accent); }
+        .hero .subtitle {
+            color: var(--fg-muted);
+            font-size: 1.2rem;
+            max-width: 640px;
+            margin: 0 auto 2rem;
+            position: relative;
+        }
+        .badges {
+            margin-bottom: 2rem;
+            position: relative;
+        }
+        .badges a { margin: 0 3px; }
+        .badges img { vertical-align: middle; height: 20px; }
+
+        /* CTA */
+        .cta-group {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+            position: relative;
+        }
+        .cta {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.85rem 2rem;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 1rem;
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+        .cta:hover { text-decoration: none; }
+        .cta-primary {
+            background: var(--accent);
+            color: #0B0F1A;
+            font-size: 1.15rem;
+            padding: 1rem 2.5rem;
+            box-shadow: 0 4px 24px rgba(62, 207, 142, 0.25);
+        }
+        .cta-primary:hover {
+            background: var(--accent-hover);
+            box-shadow: 0 6px 32px rgba(62, 207, 142, 0.35);
+            transform: translateY(-1px);
+        }
+        .cta-secondary {
+            background: var(--border);
+            color: var(--fg);
+            border: 1px solid #334155;
+        }
+        .cta-secondary:hover {
+            background: #334155;
+            border-color: #475569;
+        }
+
+        /* Container */
+        .container {
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 0 1.5rem;
+        }
+
+        /* Section */
+        section {
+            padding: 3rem 0;
+        }
+        section + section {
+            border-top: 1px solid var(--border);
+        }
+
+        /* Install box */
+        .install-box {
+            background: var(--code-bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.5rem 2rem;
+            margin: 2rem 0;
+            text-align: center;
+            position: relative;
+        }
+        .install-box code {
+            font-size: 1.05rem;
+            background: none;
+            border: none;
+            padding: 0;
+            color: var(--accent);
+        }
+        .install-box .label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--fg-muted);
+            margin-bottom: 0.5rem;
+        }
+
+        /* Features Grid */
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1rem;
+            margin: 1rem 0;
+        }
+        .feature-item {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.25rem;
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+        }
+        .feature-item .icon {
+            font-size: 1.3rem;
+            flex-shrink: 0;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--accent-glow);
+            border-radius: 8px;
+        }
+        .feature-item .text {
+            font-size: 0.9rem;
+            color: var(--fg);
+        }
+        .feature-item .text strong {
+            display: block;
+            color: #fff;
+            margin-bottom: 0.2rem;
+        }
+
+        /* Typography */
+        h2 {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 1rem;
+        }
+        h3 {
+            font-size: 1.05rem;
+            font-weight: 600;
+            color: var(--accent);
+            margin: 1.5rem 0 0.5rem;
+        }
+        p { margin: 0.5rem 0 1rem; }
+        ul, ol { margin: 0.5rem 0 1rem 1.5rem; }
+        li { margin: 0.3rem 0; color: var(--fg); }
+        strong { color: #fff; }
+        a { color: var(--accent); text-decoration: none; }
+        a:hover { text-decoration: underline; }
+
+        /* Code */
+        code {
+            background: var(--code-bg);
+            padding: 0.15em 0.45em;
+            border-radius: 5px;
+            font-size: 0.85em;
+            font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+            border: 1px solid var(--border);
+        }
+        pre {
+            background: var(--code-bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.25rem;
+            overflow-x: auto;
+            margin: 0.8rem 0;
+            position: relative;
+        }
+        pre code {
+            background: none;
+            padding: 0;
+            border: none;
+            font-size: 0.82rem;
+            line-height: 1.6;
+        }
+
+        /* Copy button */
+        .copy-btn {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            background: var(--border);
+            border: 1px solid #334155;
+            color: var(--fg-muted);
+            border-radius: 6px;
+            padding: 0.3rem 0.5rem;
+            font-size: 0.7rem;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.2s, background 0.2s;
+        }
+        pre:hover .copy-btn { opacity: 1; }
+        .copy-btn:hover { background: #334155; color: #fff; }
+        .copy-btn.copied { background: var(--accent); color: #0B0F1A; border-color: var(--accent); }
+
+        /* Tables */
+        .table-wrap { overflow-x: auto; margin: 0.8rem 0; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.88rem;
+        }
+        th, td {
+            padding: 0.7rem 1rem;
+            border: 1px solid var(--border);
+            text-align: left;
+            vertical-align: top;
+        }
+        th {
+            background: var(--card-bg);
+            color: #fff;
+            font-weight: 600;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+        td code { font-size: 0.8em; }
+
+        /* Guide card */
+        .guide-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.75rem 2rem;
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            text-decoration: none;
+            transition: border-color 0.2s, transform 0.2s;
+            color: var(--fg);
+            margin-top: 1.5rem;
+        }
+        .guide-card:hover {
+            border-color: var(--accent);
+            transform: translateY(-2px);
+            text-decoration: none;
+        }
+        .guide-card .guide-icon {
+            font-size: 2.2rem;
+            flex-shrink: 0;
+        }
+        .guide-card .guide-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 0.3rem;
+        }
+        .guide-card .guide-desc {
+            color: var(--fg-muted);
+            font-size: 0.88rem;
+        }
+        .guide-card .guide-arrow {
+            margin-left: auto;
+            color: var(--accent);
+            font-size: 1.3rem;
+            flex-shrink: 0;
+        }
+
+        /* Note callout */
+        .callout {
+            background: rgba(62, 207, 142, 0.07);
+            border: 1px solid rgba(62, 207, 142, 0.25);
+            border-radius: var(--radius);
+            padding: 0.9rem 1.2rem;
+            margin: 1rem 0;
+            font-size: 0.88rem;
+            color: var(--fg);
+        }
+        .callout strong { color: var(--accent); }
+
+        /* Footer */
+        footer {
+            padding: 2rem 1.5rem;
+            text-align: center;
+            color: var(--fg-muted);
+            font-size: 0.82rem;
+            border-top: 1px solid var(--border);
+            margin-top: 2rem;
+        }
+        footer a { color: var(--fg-muted); }
+        footer a:hover { color: var(--accent); }
+
+        /* Responsive */
+        @media (max-width: 640px) {
+            .hero h1 { font-size: 2rem; }
+            .hero .subtitle { font-size: 1rem; }
+            .cta-primary { font-size: 1rem; padding: 0.85rem 2rem; }
+            .features-grid { grid-template-columns: 1fr; }
+            .guide-card { flex-direction: column; text-align: center; }
+            .guide-card .guide-arrow { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Hero -->
+<div class="hero">
+    <div class="hero-logos">
+        <img src="https://media.bright-sdk.com/2025/12/brightsdk_logo_light.svg" alt="BrightSDK" style="height:44px">
+        <img src="assets/times.svg" alt="×" style="height:22px;opacity:0.4">
+        <img src="assets/electron-logo.svg" alt="Electron" style="height:44px">
+    </div>
+    <h1>BrightSDK <span class="highlight">Electron</span> Plugin</h1>
+    <p class="subtitle">Native Node.js addon wrapping the Bright Data SDK DLL — exposing a clean JavaScript API for Electron and Node.js apps on Windows.</p>
+    <div class="badges">
+        <a href="https://github.com/BrightSDK/electron-plugin/actions/workflows/test.yml"><img src="https://github.com/BrightSDK/electron-plugin/actions/workflows/test.yml/badge.svg" alt="Test"></a>
+        <a href="https://github.com/BrightSDK/electron-plugin/actions/workflows/lint.yml"><img src="https://github.com/BrightSDK/electron-plugin/actions/workflows/lint.yml/badge.svg" alt="Lint"></a>
+        <a href="https://github.com/BrightSDK/electron-plugin/releases/latest"><img src="https://img.shields.io/github/v/release/BrightSDK/electron-plugin?color=3ECF8E" alt="Release"></a>
+    </div>
+    <div class="cta-group">
+        <a class="cta cta-primary" href="#install">
+            <svg width="18" height="18" fill="currentColor" viewBox="0 0 16 16">
+                <path d="M11.251.068a.5.5 0 0 1 .227.58L9.677 6.5H13a.5.5 0 0 1 .364.843l-8 8.5a.5.5 0 0 1-.842-.49L6.323 9.5H3a.5.5 0 0 1-.364-.843l8-8.5a.5.5 0 0 1 .615-.09z"/>
+            </svg>
+            Get Started
+        </a>
+        <a class="cta cta-secondary" href="https://github.com/BrightSDK/electron-plugin">
+            <svg height="18" width="18" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+            View on GitHub
+        </a>
+    </div>
+</div>
+
+<div class="container">
+
+    <!-- Features -->
+    <section>
+        <h2>Features</h2>
+        <div class="features-grid">
+            <div class="feature-item">
+                <div class="icon">⚙️</div>
+                <div class="text">
+                    <strong>N-API Stable ABI</strong>
+                    One compiled <code>.node</code> binary works across all Electron and Node.js versions — no per-version rebuilds.
+                </div>
+            </div>
+            <div class="feature-item">
+                <div class="icon">🪟</div>
+                <div class="text">
+                    <strong>32-bit &amp; 64-bit</strong>
+                    Loads <code>lum_sdk32.dll</code> or <code>lum_sdk64.dll</code> automatically based on process architecture.
+                </div>
+            </div>
+            <div class="feature-item">
+                <div class="icon">📡</div>
+                <div class="text">
+                    <strong>EventEmitter API</strong>
+                    Real-time <code>status_change</code>, <code>choice_change</code>, <code>dialog_shown</code> and <code>dialog_closed</code> events.
+                </div>
+            </div>
+            <div class="feature-item">
+                <div class="icon">🌍</div>
+                <div class="text">
+                    <strong>8 Built-in Languages</strong>
+                    Consent screen in English, German, Spanish, French, Italian, Portuguese, Russian, and Chinese.
+                </div>
+            </div>
+            <div class="feature-item">
+                <div class="icon">🎨</div>
+                <div class="text">
+                    <strong>Consent Customization</strong>
+                    Override benefit text, language, and all colors on the consent screen via the JavaScript API.
+                </div>
+            </div>
+            <div class="feature-item">
+                <div class="icon">📦</div>
+                <div class="text">
+                    <strong><a href="https://www.electron.build/" style="color:inherit">electron-builder</a> Ready</strong>
+                    NSIS packaging guide with DLL bundling, EULA disclosure, and uninstall hook included.
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Requirements -->
+    <section>
+        <h2>Requirements</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>Requirement</th><th>Version / Notes</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>Windows</td><td>10 or later (32-bit or 64-bit)</td></tr>
+                    <tr><td>Node.js</td><td>18 or later</td></tr>
+                    <tr><td>npm</td><td>9 or later</td></tr>
+                    <tr><td>Python</td><td>3.x — required by <code>node-gyp</code></td></tr>
+                    <tr><td>Visual Studio Build Tools</td><td>2019 or later with the <strong>Desktop development with C++</strong> workload</td></tr>
+                    <tr><td>node-gyp</td><td><code>npm install -g node-gyp</code></td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Install -->
+    <section id="install">
+        <h2>Install</h2>
+        <p>Add the package as a dependency in your Electron app's <code>package.json</code>:</p>
+        <div class="install-box">
+            <div class="label">npm</div>
+            <code>npm install github:BrightSDK/electron-plugin</code>
+        </div>
+        <p>Or declare it as a named dependency:</p>
+<pre><code>{
+  "dependencies": {
+    "electron-bright-sdk": "github:BrightSDK/electron-plugin"
+  }
+}</code></pre>
+        <p>After <code>npm install</code> the <code>install</code> script automatically compiles the native addon. Ensure all <a href="#requirements">requirements</a> above are met first.</p>
+
+        <h3>Obtaining the SDK DLLs</h3>
+        <p>The SDK DLLs are <strong>not included</strong> in this repository. Download them from the <a href="https://brightdata.com/cp/sdk">Bright Data SDK Dashboard</a> and place them next to your app's executable. You can automate the download with <a href="https://brightsdk.github.io/bright-sdk-downloader-rs/">BrightSDK Downloader</a> — a cross-platform CLI that fetches the correct SDK archive for your target:</p>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>File</th><th>Architecture</th></tr></thead>
+                <tbody>
+                    <tr><td><code>lum_sdk32.dll</code></td><td>32-bit</td></tr>
+                    <tr><td><code>lum_sdk64.dll</code></td><td>64-bit</td></tr>
+                    <tr><td><code>net_updater32.exe</code></td><td>32-bit</td></tr>
+                    <tr><td><code>net_updater64.exe</code></td><td>64-bit</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <p>When using <a href="https://www.electron.build/"><strong>electron-builder</strong></a>, use <code>extraFiles</code> (not <code>extraResources</code>) to copy the DLLs next to the exe (<a href="electron-builder-nsis-integration.html">full guide</a>):</p>
+<pre><code>"extraFiles": [{ "from": "brd_sdk_dist", "to": "." }]</code></pre>
+    </section>
+
+    <!-- Quick Start -->
+    <section>
+        <h2>Quick Start</h2>
+        <p>Call <code>init()</code> in your Electron main process before using any other method:</p>
+<pre><code>const brd_sdk = require('electron-bright-sdk');
+const path    = require('path');
+
+await brd_sdk.init('com.example.myapp', {
+    app_path:     app.isPackaged
+                    ? path.dirname(app.getPath('exe'))
+                    : path.join(__dirname, 'brd_sdk_dist'),
+    app_name:     'My App',
+    logo_link:    'https://example.com/logo.png',
+    skip_consent: false,
+});
+
+// Listen for real-time status changes
+brd_sdk.on('status_change', (code, name) => {
+    console.log(`Service: ${name} (${code})`);
+});
+
+brd_sdk.on('choice_change', (code, name) => {
+    console.log(`Consent: ${name}`);
+});</code></pre>
+
+        <h3>DLL path resolution</h3>
+        <ol>
+            <li><code>&lt;app_path&gt;/&lt;dll_name&gt;</code> — used when <code>app_path</code> is provided.</li>
+            <li><code>&lt;exe dir&gt;/&lt;dll_name&gt;</code> — fallback when <code>app_path</code> is omitted or the DLL is not found.</li>
+        </ol>
+        <div class="callout">
+            <strong>Dev mode note:</strong> In development the running exe is Electron's own binary inside <code>node_modules</code>, not your app. Always set <code>app_path</code> explicitly when running under Electron in dev mode.
+        </div>
+    </section>
+
+    <!-- API Reference -->
+    <section>
+        <h2>API Reference</h2>
+
+        <h3>init(appId, options) → Promise&lt;void&gt;</h3>
+        <p>Loads the DLL, registers callbacks, and initialises the SDK. Must be called before any other method. Resolves on success; rejects with an <code>Error</code> on failure.</p>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Parameter</th><th>Type</th><th>Required</th><th>Description</th></tr></thead>
+                <tbody>
+                    <tr><td><code>appId</code></td><td><code>string</code></td><td>✅</td><td>Unique reverse-domain app identifier registered in the Bright Data dashboard (e.g. <code>com.example.myapp</code>).</td></tr>
+                    <tr><td><code>options.app_path</code></td><td><code>string</code></td><td></td><td>Directory where the SDK DLLs are located. If omitted, falls back to the exe directory — works in packaged builds but <strong>not</strong> in dev mode.</td></tr>
+                    <tr><td><code>options.app_name</code></td><td><code>string</code></td><td></td><td>Human-readable name shown on the consent screen.</td></tr>
+                    <tr><td><code>options.logo_link</code></td><td><code>string</code></td><td></td><td>URL of your app's logo for the consent screen.</td></tr>
+                    <tr><td><code>options.skip_consent</code></td><td><code>boolean</code></td><td></td><td>When <code>true</code>, the consent dialog is never shown automatically. Default: <code>false</code>.</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h3>Methods</h3>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Method</th><th>Returns</th><th>Description</th></tr></thead>
+                <tbody>
+                    <tr><td><code>get_uuid()</code></td><td><code>string | null</code></td><td>Returns the unique identifier assigned to this SDK installation.</td></tr>
+                    <tr><td><code>get_tracking_id()</code></td><td><code>string</code></td><td>Returns the tracking ID for the current session. May change across sessions.</td></tr>
+                    <tr><td><code>get_status()</code></td><td><code>{ status_name, opt_in }</code></td><td>Returns the current service status name and the user's consent state.</td></tr>
+                    <tr><td><code>get_status_code()</code></td><td><code>number</code></td><td>Returns the raw numeric service status code.</td></tr>
+                    <tr><td><code>get_status_name()</code></td><td><code>string</code></td><td>Returns the human-readable service status string.</td></tr>
+                    <tr><td><code>get_opt_in()</code></td><td><code>boolean</code></td><td>Returns <code>true</code> if the user has opted in.</td></tr>
+                    <tr><td><code>is_supported()</code></td><td><code>boolean</code></td><td>Returns <code>true</code> if the SDK is supported on the current OS version.</td></tr>
+                    <tr><td><code>show_consent()</code></td><td><code>void</code></td><td>Opens the built-in consent dialog. No-op if already visible.</td></tr>
+                    <tr><td><code>opt_in()</code></td><td><code>void</code></td><td>Opts the user in to web indexing without showing the consent dialog.</td></tr>
+                    <tr><td><code>opt_out()</code></td><td><code>void</code></td><td>Opts the user out of web indexing without showing the consent dialog.</td></tr>
+                    <tr><td><code>fix_sdk()</code></td><td><code>void</code></td><td>Attempts to repair a broken or out-of-date SDK installation.</td></tr>
+                    <tr><td><code>close()</code></td><td><code>void</code></td><td>Shuts down the SDK and releases all resources.</td></tr>
+                    <tr><td><code>check_sdk_state()</code></td><td><code>void</code></td><td>Re-evaluates SDK state and starts the service if opted in and not running.</td></tr>
+                    <tr><td><code>set_benefit_txt(text)</code></td><td><code>void</code></td><td>Overrides the benefit sentence on the consent screen. Call before <code>show_consent()</code>.</td></tr>
+                    <tr><td><code>set_lang(locale)</code></td><td><code>void</code></td><td>Sets the consent screen language. Call before <code>show_consent()</code>. See <a href="#languages">Supported Languages</a>.</td></tr>
+                    <tr><td><code>set_consent_txt_color(argb)</code></td><td><code>void</code></td><td>Sets the body text color (<code>#AARRGGBB</code>).</td></tr>
+                    <tr><td><code>set_consent_app_name_color(argb)</code></td><td><code>void</code></td><td>Sets the app name color on the consent screen.</td></tr>
+                    <tr><td><code>set_consent_bg_color(argb)</code></td><td><code>void</code></td><td>Sets the consent dialog background color.</td></tr>
+                    <tr><td><code>set_consent_btn_color(argb)</code></td><td><code>void</code></td><td>Sets the consent button color.</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="callout">
+            <strong>Color format:</strong> all color parameters use <code>#AARRGGBB</code> (8-digit hex, alpha first). For fully opaque colors prefix your <code>#rrggbb</code> with <code>FF</code> — e.g. <code>#FF1A1A2E</code>.
+        </div>
+
+        <h3>Events</h3>
+        <p><code>brd_sdk</code> extends <code>EventEmitter</code>. Subscribe using the standard <code>.on()</code> method.</p>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Event</th><th>Arguments</th><th>Description</th></tr></thead>
+                <tbody>
+                    <tr><td><code>status_change</code></td><td><code>(code: number, name: string)</code></td><td>Fired when service status changes. <code>name</code> is one of: <code>None</code>, <code>NotInstalled</code>, <code>Installed</code>, <code>NotRunning</code>, <code>Running</code>, <code>Disconnected</code>, <code>Blocked</code>, <code>Connected</code>, <code>Peer</code>.</td></tr>
+                    <tr><td><code>choice_change</code></td><td><code>(code: number, name: string)</code></td><td>Fired when the user's consent choice changes. <code>name</code> is <code>"Agree"</code> or <code>"Disagree"</code>.</td></tr>
+                    <tr><td><code>dialog_shown</code></td><td>—</td><td>Fired when the consent dialog becomes visible.</td></tr>
+                    <tr><td><code>dialog_closed</code></td><td>—</td><td>Fired when the consent dialog is dismissed.</td></tr>
+                </tbody>
+            </table>
+        </div>
+<pre><code>brd_sdk.on('status_change', (code, name) => {
+    console.log(`Service: ${name} (${code})`);
+});
+
+brd_sdk.on('choice_change', (code, name) => {
+    console.log(`Consent: ${name}`);
+});
+
+brd_sdk.on('dialog_shown',  () => console.log('Consent dialog opened'));
+brd_sdk.on('dialog_closed', () => console.log('Consent dialog closed'));</code></pre>
+    </section>
+
+    <!-- Supported Languages -->
+    <section id="languages">
+        <h2>Supported Languages</h2>
+        <p>The built-in consent screen supports the following locales. Pass the locale code to <code>set_lang()</code> before calling <code>show_consent()</code>. For any other language you must supply your own consent flow.</p>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Locale code</th><th>Language</th></tr></thead>
+                <tbody>
+                    <tr><td><code>en-US</code></td><td>English <em style="color:var(--fg-muted)">(default)</em></td></tr>
+                    <tr><td><code>de-DE</code></td><td>German</td></tr>
+                    <tr><td><code>es-ES</code></td><td>Spanish</td></tr>
+                    <tr><td><code>fr-FR</code></td><td>French</td></tr>
+                    <tr><td><code>it-IT</code></td><td>Italian</td></tr>
+                    <tr><td><code>pt-PT</code></td><td>Portuguese</td></tr>
+                    <tr><td><code>ru-RU</code></td><td>Russian</td></tr>
+                    <tr><td><code>zh-CN</code></td><td>Chinese (Simplified)</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Packaging -->
+    <section>
+        <h2>Packaging with <a href="https://www.electron.build/" style="color:inherit">electron-builder</a></h2>
+        <p>For a step-by-step guide on bundling the SDK files, triggering the consent screen during NSIS installation, adding the required EULA disclosure, and wiring up the uninstall hook:</p>
+        <a class="guide-card" href="electron-builder-nsis-integration.html">
+            <div class="guide-icon">📋</div>
+            <div>
+                <div class="guide-title">electron-builder NSIS Integration Guide</div>
+                <div class="guide-desc">DLL bundling &nbsp;·&nbsp; Consent screen trigger &nbsp;·&nbsp; EULA disclosure &nbsp;·&nbsp; Uninstall hook</div>
+            </div>
+            <div class="guide-arrow">→</div>
+        </a>
+    </section>
+
+</div>
+
+<footer>
+    <p>
+        <a href="https://github.com/BrightSDK/electron-plugin">GitHub</a> &nbsp;·&nbsp;
+        <a href="https://bright-sdk.com">BrightSDK</a> &nbsp;·&nbsp;
+        <a href="https://brightdata.com/cp/sdk">SDK Dashboard</a>
+    </p>
+    <p style="margin-top:0.5rem">© 2025 <a href="https://brightdata.com">Bright Data Ltd</a></p>
+</footer>
+
+<script>
+    document.querySelectorAll('pre').forEach(pre => {
+        const btn = document.createElement('button');
+        btn.className = 'copy-btn';
+        btn.textContent = 'Copy';
+        btn.onclick = () => {
+            const text = pre.querySelector('code').innerText;
+            navigator.clipboard.writeText(text).then(() => {
+                btn.textContent = 'Copied!';
+                btn.classList.add('copied');
+                setTimeout(() => {
+                    btn.textContent = 'Copy';
+                    btn.classList.remove('copied');
+                }, 2000);
+            });
+        };
+        pre.appendChild(btn);
+    });
+</script>
+
+</body>
+</html>
