@@ -113,6 +113,20 @@ describe('BrdSdkMgr', () => {
             await init_sdk(sdk)
             assert.strictEqual(called_with, 'com.test.app')
         })
+        it('does not skip consent by default', async () => {
+            const sdk = make_sdk()
+            let init_opts
+            native.init = (_id, opts) => { init_opts = opts }
+            await init_sdk(sdk)
+            assert.strictEqual(init_opts.skip_consent, false)
+        })
+        it('skips consent only when skip_consent is true', async () => {
+            const sdk = make_sdk()
+            let init_opts
+            native.init = (_id, opts) => { init_opts = opts }
+            await init_sdk(sdk, { skip_consent: true })
+            assert.strictEqual(init_opts.skip_consent, true)
+        })
         it('rejects when native.init throws', async () => {
             const sdk = make_sdk()
             native.init = () => { throw new Error('native failure') }
