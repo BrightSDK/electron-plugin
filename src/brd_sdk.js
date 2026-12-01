@@ -46,7 +46,7 @@ class BrdSdkMgr extends EventEmitter {
 
                     _native.load(this._get_dll_path());
 
-                    const init_opts = { skip_consent: options.skip_consent !== false };
+                    const init_opts = { skip_consent: options.skip_consent === true };
                     if (options.app_name)  init_opts.app_name  = options.app_name;
                     if (options.logo_link) init_opts.logo_link = options.logo_link;
                     if (options.lang)      init_opts.lang      = options.lang;
