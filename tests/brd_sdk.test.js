@@ -147,7 +147,7 @@ describe('BrdSdkMgr', () => {
         it('verifies the dll before loading it', async () => {
             const sdk = make_sdk()
             const order = []
-            native.verify_signature = f => { order.push('verify'); return null }
+            native.verify_signature = () => { order.push('verify'); return null }
             native.load = () => { order.push('load') }
             await init_sdk(sdk)
             assert.deepStrictEqual(order, ['verify', 'load'])
