@@ -10,6 +10,7 @@ const proxyquire = require('proxyquire').noCallThru()
 function make_native() {
     return {
         load: () => {},
+        verify_signature: () => null,
         init: () => {},
         close: () => {},
         is_supported: () => true,
@@ -126,6 +127,30 @@ describe('BrdSdkMgr', () => {
             native.init = (_id, opts) => { init_opts = opts }
             await init_sdk(sdk, { skip_consent: true })
             assert.strictEqual(init_opts.skip_consent, true)
+        })
+        it('rejects and does not load an unsigned dll', async () => {
+            const sdk = make_sdk()
+            let loaded = false
+            native.verify_signature = () => 'sign_none'
+            native.load = () => { loaded = true }
+            await assert.rejects(() => init_sdk(sdk), /sign_none/)
+            assert.strictEqual(loaded, false)
+        })
+        it('loads an unsigned dll only with allow_unsigned', async () => {
+            const sdk = make_sdk()
+            let loaded = false
+            native.verify_signature = () => 'sign_publisher'
+            native.load = () => { loaded = true }
+            await init_sdk(sdk, { allow_unsigned: true })
+            assert.strictEqual(loaded, true)
+        })
+        it('verifies the dll before loading it', async () => {
+            const sdk = make_sdk()
+            const order = []
+            native.verify_signature = f => { order.push('verify'); return null }
+            native.load = () => { order.push('load') }
+            await init_sdk(sdk)
+            assert.deepStrictEqual(order, ['verify', 'load'])
         })
         it('rejects when native.init throws', async () => {
             const sdk = make_sdk()

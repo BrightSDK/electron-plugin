@@ -1,6 +1,15 @@
 #include <node_api.h>
 #include <windows.h>
+#include <wincrypt.h>
+#include <wintrust.h>
+#include <softpub.h>
+#include <stdlib.h>
+#include <string.h>
+#include <wchar.h>
 #include "defines.h"
+
+#pragma comment(lib, "wintrust.lib")
+#pragma comment(lib, "crypt32.lib")
 
 typedef void (WINAPI *brd_sdk_choice_change_t)(int);
 typedef void (WINAPI *brd_sdk_service_status_change_t)(int);
@@ -79,6 +88,135 @@ static brd_sdk_get_uuid_t p_brd_sdk_get_uuid;
 static brd_sdk_set_tracking_id_t p_brd_sdk_set_tracking_id;
 static brd_sdk_get_tracking_id_t p_brd_sdk_get_tracking_id;
 static int brd_sdk_loaded;
+
+#define SIGN_PUBLISHER L"Bright Data Ltd"
+
+static int msg_param(HCRYPTMSG msg, DWORD type, void **info)
+{
+    DWORD size = 0;
+    *info = NULL;
+    if (!CryptMsgGetParam(msg, type, 0, NULL, &size) || !size)
+        return -1;
+    *info = malloc(size);
+    if (CryptMsgGetParam(msg, type, 0, *info, &size))
+        return 0;
+    free(*info);
+    *info = NULL;
+    return -1;
+}
+
+// index of the sha256 signature: 0 the primary, 1 the nested. The files are
+// signed with sha1 first and a nested sha256: do not trust the sha1 one.
+static int sha256_sig(const WCHAR *file, DWORD *index)
+{
+    HCRYPTMSG msg = NULL, nested = NULL;
+    CMSG_SIGNER_INFO *signer = NULL, *nested_signer = NULL;
+    CRYPT_ATTRIBUTES *attrs = NULL;
+    DWORD i;
+    int ret = -1;
+    if (!CryptQueryObject(CERT_QUERY_OBJECT_FILE, file,
+        CERT_QUERY_CONTENT_FLAG_PKCS7_SIGNED_EMBED,
+        CERT_QUERY_FORMAT_FLAG_BINARY, 0, NULL, NULL, NULL, NULL, &msg, NULL)
+        || msg_param(msg, CMSG_SIGNER_INFO_PARAM, (void **)&signer))
+    {
+        goto Exit;
+    }
+    if (!strcmp(signer->HashAlgorithm.pszObjId, szOID_NIST_sha256))
+    {
+        *index = 0;
+        ret = 0;
+        goto Exit;
+    }
+    if (msg_param(msg, CMSG_SIGNER_UNAUTH_ATTR_PARAM, (void **)&attrs))
+        goto Exit;
+    for (i = 0; i<attrs->cAttr; i++)
+    {
+        CRYPT_ATTRIBUTE *a = &attrs->rgAttr[i];
+        if (strcmp(a->pszObjId, szOID_NESTED_SIGNATURE) || !a->cValue)
+            continue;
+        if (!(nested = CryptMsgOpenToDecode(X509_ASN_ENCODING|
+            PKCS_7_ASN_ENCODING, 0, 0, 0, NULL, NULL)) ||
+            !CryptMsgUpdate(nested, a->rgValue[0].pbData,
+            a->rgValue[0].cbData, TRUE) ||
+            msg_param(nested, CMSG_SIGNER_INFO_PARAM,
+            (void **)&nested_signer))
+        {
+            break;
+        }
+        if (!strcmp(nested_signer->HashAlgorithm.pszObjId,
+            szOID_NIST_sha256))
+        {
+            *index = 1;
+            ret = 0;
+        }
+        break;
+    }
+Exit:
+    if (nested)
+        CryptMsgClose(nested);
+    if (msg)
+        CryptMsgClose(msg);
+    free(nested_signer);
+    free(attrs);
+    free(signer);
+    return ret;
+}
+
+// NULL if the file has a valid sha256 Authenticode signature of
+// SIGN_PUBLISHER, else an error code. Same checks as the SDK updater
+// (update_os.c w_sign_check). Revocation is not checked: no network needed.
+static const char *sign_check(const WCHAR *file)
+{
+    GUID action = WINTRUST_ACTION_GENERIC_VERIFY_V2;
+    WINTRUST_FILE_INFO fi = {sizeof(fi)};
+    WINTRUST_SIGNATURE_SETTINGS ss = {sizeof(ss)};
+    WINTRUST_DATA d = {sizeof(d)};
+    CRYPT_PROVIDER_DATA *pd;
+    CRYPT_PROVIDER_SGNR *sgnr;
+    CRYPT_PROVIDER_CERT *cert;
+    WCHAR name[256];
+    const char *e = "sign_cert";
+    if (sha256_sig(file, &ss.dwIndex))
+        return "sign_none";
+    fi.pcwszFilePath = file;
+    ss.dwFlags = WSS_VERIFY_SPECIFIC;
+    d.dwUIChoice = WTD_UI_NONE;
+    d.fdwRevocationChecks = WTD_REVOKE_NONE;
+    d.dwUnionChoice = WTD_CHOICE_FILE;
+    d.pFile = &fi;
+    d.dwStateAction = WTD_STATEACTION_VERIFY;
+    d.pSignatureSettings = &ss;
+    if (WinVerifyTrust((HWND)INVALID_HANDLE_VALUE, &action, &d))
+    {
+        e = "sign_trust";
+        goto Exit;
+    }
+    if (!(pd = WTHelperProvDataFromStateData(d.hWVTStateData)) ||
+        !(sgnr = WTHelperGetProvSignerFromChain(pd, 0, FALSE, 0)) ||
+        !(cert = WTHelperGetProvCertFromChain(sgnr, 0)) ||
+        !CertGetNameStringW(cert->pCert, CERT_NAME_ATTR_TYPE, 0,
+        (void *)szOID_COMMON_NAME, name, sizeof(name)/sizeof(*name)))
+    {
+        goto Exit;
+    }
+    e = wcscmp(name, SIGN_PUBLISHER) ? "sign_publisher" : NULL;
+Exit:
+    d.dwStateAction = WTD_STATEACTION_CLOSE;
+    WinVerifyTrust((HWND)INVALID_HANDLE_VALUE, &action, &d);
+    return e;
+}
+
+ZNODE_FUNCTION(verify_signature)
+{
+    ZNODE_ARG_BEGIN_NOCONTEXT;
+    ZNODE_ARG_STRING(path);
+    ZNODE_ARG_END;
+    WCHAR wpath[4096];
+    if (!MultiByteToWideChar(CP_UTF8, 0, path, -1, wpath, 4096))
+        ZNODE_ERROR_FMT(1, "brd_sdk bad path (%s):", path);
+    const char *e = sign_check(wpath);
+    ZNODE_RETURN(e ? ZNODE_UTF8(e) : ZNODE_NULL);
+}
 
 ZNODE_FUNCTION(load)
 {
@@ -651,6 +789,7 @@ ZNODE_FUNCTION(set_consent_btn_color)
 ZNODE_INIT_FUNCTION(brd_sdk)
 {
     ZNODE_BEGIN_INIT;
+    ZNODE_DECLARE_FUNCTION(verify_signature);
     ZNODE_DECLARE_FUNCTION(load);
     ZNODE_DECLARE_FUNCTION(init);
     ZNODE_DECLARE_FUNCTION(init_async);

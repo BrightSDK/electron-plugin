@@ -166,6 +166,7 @@ Loads the DLL, registers all callbacks, and initialises the SDK. Must be called 
 | `options.app_name` | `string` | | Human-readable name shown on the consent screen. |
 | `options.logo_link` | `string` | | URL of your app's logo for the consent screen. |
 | `options.skip_consent` | `boolean` | | When `true`, the consent dialog is never shown automatically. Use this option when you want to show consent at a later time or you use your own consent screen. Default: `false`. |
+| `options.allow_unsigned` | `boolean` | | By default `init()` rejects, and loads nothing, unless `lum_sdk32.dll` / `lum_sdk64.dll` and `net_updater32.exe` / `net_updater64.exe` carry a valid SHA-256 Authenticode signature of "Bright Data Ltd". Set `true` only for development builds signed with a test certificate. Default: `false`. |
 
 ---
 

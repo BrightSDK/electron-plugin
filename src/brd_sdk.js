@@ -44,7 +44,9 @@ class BrdSdkMgr extends EventEmitter {
                     if (options.app_path)
                         this._app_path = options.app_path;
 
-                    _native.load(this._get_dll_path());
+                    const dll_path = this._get_dll_path();
+                    this._verify_signed(dll_path, options.allow_unsigned === true);
+                    _native.load(dll_path);
 
                     const init_opts = { skip_consent: options.skip_consent === true };
                     if (options.app_name)  init_opts.app_name  = options.app_name;
@@ -164,6 +166,26 @@ class BrdSdkMgr extends EventEmitter {
     get_status_name() { return _native.get_status(this._current_status); }
     get_opt_in()      { return this._opt_in; }
 
+    // The SDK dll and net_updater (installed as a service) must carry a valid
+    // sha256 Authenticode signature of the SDK publisher before they run.
+    _verify_signed(dll_path, allow_unsigned) {
+        const files = [dll_path];
+        const updater = path.join(path.dirname(dll_path),
+            process.arch === 'x64' ? 'net_updater64.exe' : 'net_updater32.exe');
+        if (fs.existsSync(updater))
+            files.push(updater);
+        for (const f of files) {
+            const err = _native.verify_signature(f);
+            if (!err)
+                continue;
+            const msg = `${path.basename(f)} failed the signature check (${err})`;
+            if (!allow_unsigned) {
+                throw new Error(`BrdSdkMgr: ${msg}. Pass allow_unsigned: true `
+                    + 'only for development builds.');
+            }
+            process.emitWarning(`BrdSdkMgr: ${msg}, loading anyway`);
+        }
+    }
     _get_dll_path() {
         const dll_name = process.arch === 'x64' ? 'lum_sdk64.dll' : 'lum_sdk32.dll';
 
